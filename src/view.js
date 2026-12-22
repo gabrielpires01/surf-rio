@@ -14,6 +14,7 @@ const REASONS = {
   'wind-bad': 'Strong wind ruins the waves.',
   'wind-poor': 'The wind makes the waves messy.',
   weak: 'The waves come close together and have little push.',
+  'low-energy': 'The swell has little energy (under 100 kJ), so expect weak waves.',
   tide: 'The tide is at the wrong end for this beach.',
   danger: 'This beach is dangerous at your level. It gets a maybe only when the waves are small.',
   short: 'The good spell lasts only about an hour.',

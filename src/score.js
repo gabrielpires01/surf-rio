@@ -1,6 +1,6 @@
 // Judges one hour at one beach for this surfer. Rules only ever lower the rating.
 import { DEFAULT_BOARDS, pickBoard } from './boards.js'
-import { mostlyChop, openSeaHeight, surfHeight, windKind } from './sea.js'
+import { mostlyChop, openSeaHeight, surfHeight, swellEnergy, windKind } from './sea.js'
 
 // Sizes in metres, wind from the land in km/h: [poor, very poor].
 // dangerMaxM / careMaxM: up to what size dangerous beaches get a "maybe" and careful ones a "go". null means no limit.
@@ -16,6 +16,7 @@ const RATINGS = ['no', 'maybe', 'go']
 const WIND_LIMITS = { cross: [20, 25], onshore: [15, 25] } // km/h: [poor, very poor]
 const OPPOSITE_TIDE = { low: 'high', high: 'low' }
 const PUSH_MIN_M = 0.8
+const MIN_ENERGY_KJ = 100 // below this, many beaches are barely surfable (surf-forecast.com)
 const BIG_SEA = 1.5 // times the surfer's limit: too risky even where the beach looks sheltered
 
 export const ratingRank = rating => RATINGS.indexOf(rating)
@@ -51,6 +52,7 @@ export function judgeHour(hour, beach, settings, tide) {
 
   const chop = mostlyChop(hour, beach)
   if (hour.swellS < 7 || chop) limit('maybe', 'weak')
+  else if (surfM >= funMin && swellEnergy(hour) < MIN_ENERGY_KJ) limit('maybe', 'low-energy')
   if (tide.level === OPPOSITE_TIDE[beach.bestTide]) limit('maybe', 'tide')
   if (beach.beginnerDanger === 'high' && dangerMaxM !== null) limit(surfM > dangerMaxM ? 'no' : 'maybe', 'danger')
   if (beach.beginnerDanger === 'medium' && careMaxM !== null && surfM > careMaxM) limit('maybe', 'care')

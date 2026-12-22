@@ -24,7 +24,9 @@ export function judgeDay(day, beach, settings, now, dayIndex) {
     return { status: 'ok', rating, window: null, best: noteBigHours(best, hours), hours, confidence }
   }
 
-  const run = longestRun(hours, rating)
+  // Among the hours with the day's rating, the best time is when the fewest things are wrong.
+  const fewest = Math.min(...hours.filter(h => h.rating === rating).map(h => h.reasons.length))
+  const run = longestRun(hours, h => h.rating === rating && h.reasons.length === fewest)
   const window = { from: run[0].time, to: endOf(run.at(-1).time) }
   const best = noteBigHours(run[Math.floor((run.length - 1) / 2)], hours)
   if (rating === 'go' && run.length === 1) {
@@ -40,10 +42,10 @@ function noteBigHours(best, hours) {
   return hidden ? { ...best, reasons: [...best.reasons, 'too-big-other'] } : best
 }
 
-function longestRun(hours, rating) {
+function longestRun(hours, fits) {
   let longest = [], current = []
   for (const h of hours) {
-    if (h.rating !== rating) { current = []; continue }
+    if (!fits(h)) { current = []; continue }
     const follows = current.length && endOf(current.at(-1).time) === h.time
     current = follows ? [...current, h] : [h]
     if (current.length > longest.length) longest = current

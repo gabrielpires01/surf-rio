@@ -105,7 +105,7 @@ export function renderDay({ beach, day, result, better, history, level = 'beginn
     <section class="facts">
       <h2>Around ${clock(best.time)}</h2>
       <dl>
-        <div><dt>Waves</dt><dd>About ${best.surfM.toFixed(1)} m, ${bodyHeight(best.surfM)} (estimate). One every ${Math.round(best.swellS)} seconds, from the ${compass(best.swellDir)}. ${energyText(best)}</dd></div>
+        <div><dt>Waves</dt><dd>About ${best.surfM.toFixed(1)} m, ${bodyHeight(best.surfM)} (estimate). One every ${Math.round(best.swellS)} seconds, from the ${compass(best.swellDir)}.${best.secondSwell ? ` A second swell comes from the ${compass(best.swell2Dir)}, one wave every ${Math.round(best.swell2S)} seconds.` : ''} ${energyText(best)}</dd></div>
         <div><dt>Wind</dt><dd>${Math.round(best.windKmh)} km/h, gusts to ${Math.round(best.gustKmh)}. It blows ${windText(best)}.</dd></div>
         <div><dt>Tide</dt><dd>${sentence(best.tide.level)} and ${best.tide.trend}. <small>${MOON[moonPhase(new Date(`${day.date}T15:00:00Z`))]}</small></dd></div>
         ${best.board ? `<div><dt>Board</dt><dd>${boardName(best.board)}${BOARD_NOTE[best.board.note] ?? ''}</dd></div>` : ''}
@@ -119,7 +119,7 @@ export function renderDay({ beach, day, result, better, history, level = 'beginn
       ${history.good + history.bad ? `<p>You surfed here in similar conditions before: ${history.good} good and ${history.bad} bad.</p>` : ''}
       <p class="sure">How sure: ${confidence}.${secondRating && secondRating !== rating ? ` A second forecast says ${TAB_WORD[secondRating].toLowerCase()}.` : ''} The forecast can't see sandbanks, so watch the sea for ten minutes before you paddle out.</p>
     </section>
-    ${beach.reportUrl ? renderReport(beach) : ''}
+    ${beach.reportUrl || beach.windUrl ? renderChecks(beach) : ''}
     ${better ? renderBetter(better, level) : ''}
     ${renderBeach(beach)}`
 }
@@ -131,10 +131,11 @@ function renderNoVerdict(status) {
   return `<section class="flag" data-rating="none"><p class="verdict">${title}</p><p class="window">${text}</p></section>`
 }
 
-const renderReport = beach => `
+const renderChecks = ({ reportUrl, windUrl }) => `
     <section class="report">
       <h2>Before you drive</h2>
-      <p><a href="${beach.reportUrl}" target="_blank" rel="noopener">RicoSurf's beach report</a> says what the waves look like, usually early each morning. It is in Portuguese. Check its date first.</p>
+      ${reportUrl ? `<p><a href="${reportUrl}" target="_blank" rel="noopener">RicoSurf's beach report</a> says what the waves look like, usually early each morning. It is in Portuguese. Check its date first.</p>` : ''}
+      ${windUrl ? `<p><a href="${windUrl}" target="_blank" rel="noopener">Windguru</a> shows the wind measured near this beach now, under "Live Wind". It is in knots: 10 knots is about 19 km/h.</p>` : ''}
     </section>`
 
 const renderBetter = ({ beach, result, far }, level) => `

@@ -1,6 +1,6 @@
 // Judges one hour at one beach for this surfer. Rules only ever lower the rating.
 import { DEFAULT_BOARDS, pickBoard } from './boards.js'
-import { forecastHeight, mostlyChop, openSeaHeight, surfHeight, swellEnergy, windKind } from './sea.js'
+import { forecastHeight, mostlyChop, openSeaHeight, orderSwells, secondSwellMatters, surfHeight, swellEnergy, windKind } from './sea.js'
 
 // Sizes in metres, wind from the land in km/h: [poor, very poor].
 // dangerMaxM / careMaxM: up to what forecast size, before the correction for what people see, dangerous beaches get a "maybe" and careful ones a "go". null means no limit.
@@ -23,7 +23,8 @@ export const ratingRank = rating => RATINGS.indexOf(rating)
 
 export const effectiveWind = hour => Math.max(hour.windKmh, 0.6 * hour.gustKmh)
 
-export function judgeHour(hour, beach, settings, tide) {
+export function judgeHour(forecastHour, beach, settings, tide) {
+  const hour = orderSwells(forecastHour, beach)
   const { level, funMin, funMax, tooBig, boards } = settings
   const { dangerMaxM, careMaxM, offshore, pushS } = LEVELS[level]
   const surfM = surfHeight(hour, beach), forecastM = forecastHeight(hour, beach)
@@ -61,5 +62,5 @@ export function judgeHour(hour, beach, settings, tide) {
   const push = forecastM >= PUSH_MIN_M && hour.swellS >= pushS && !chop
   const choose = ok => pickBoard(boards, level, forecastM, push && ok, push)
   const board = rating === 'no' ? null : choose(level !== 'beginner' || rating === 'go')
-  return { ...hour, rating, surfM, forecastM, windKind: kind, tide, reasons, board, safeBoard: choose(level !== 'beginner') }
+  return { ...hour, secondSwell: secondSwellMatters(hour, beach), rating, surfM, forecastM, windKind: kind, tide, reasons, board, safeBoard: choose(level !== 'beginner') }
 }

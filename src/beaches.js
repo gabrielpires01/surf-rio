@@ -4,6 +4,7 @@
 // gain: how much the beach grows (>1) or shrinks (<1) the swell. No source gave a number, so all are 1.
 // bestTide: RicoSurf's local advice where it names low tide, otherwise the surf guides.
 // reportUrl: a daily report by someone at the beach, only where it is kept up to date (checked 2026-12-22).
+// windUrl: wind measured live near the beach.
 // confidence: high = two sources agree, medium = one source or partial agreement, low = inferred.
 const OSM = 'https://www.openstreetmap.org/'
 
@@ -14,6 +15,7 @@ export const BEACHES = [
     notes: 'Long open sand beach that picks up most swells. Watch for rip currents. Avoid the Quebra-Mar end: strong localism and a sewage outlet.',
     sources: ['https://ricosurf.com.br/boletim-das-ondas/rio-janeiro/barra-posto-5', 'https://surfnerd.com/surf-forecast/barra-da-tijuca', 'https://www.surf-forecast.com/breaks/Barrada-Tijuca', 'https://worldsurfleague.com/posts/116036/rio-break-breakdown', `${OSM}relation/5528552`],
     confidence: 'high',
+    windUrl: 'https://www.windguru.cz/263',
   },
   {
     id: 'recreio', name: 'Recreio', lat: -23.0269, lon: -43.4601,

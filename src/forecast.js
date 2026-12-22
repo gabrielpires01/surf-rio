@@ -1,0 +1,56 @@
+// Loads the open-sea forecast from Open-Meteo and joins sea and wind into one list of hours per day.
+const SEA = {
+  swellM: 'swell_wave_height', swellDir: 'swell_wave_direction', swellS: 'swell_wave_period',
+  windWaveM: 'wind_wave_height', waveDir: 'wave_direction', seaLevelM: 'sea_level_height_msl',
+}
+const WIND = { windKmh: 'wind_speed_10m', windDir: 'wind_direction_10m', gustKmh: 'wind_gusts_10m' }
+const TIMEOUT_MS = 15000
+
+const pick = (fields, hourly, i) =>
+  Object.fromEntries(Object.entries(fields).map(([name, source]) => [name, hourly[source][i]]))
+
+export function parseForecast(beaches, marine, wind) {
+  for (const source of [marine, wind]) {
+    if (!Array.isArray(source) || source.length !== beaches.length) throw new Error('Forecast has the wrong number of locations')
+  }
+  return new Map(beaches.map((beach, b) => [beach.id, parseDays(marine[b], wind[b])]))
+}
+
+function parseDays(sea, air) {
+  const windIndex = new Map(air.hourly.time.map((time, i) => [time, i]))
+  const hours = sea.hourly.time
+    .map((time, i) => ({ time, ...pick(SEA, sea.hourly, i), ...pick(WIND, air.hourly, windIndex.get(time)) }))
+    .filter(hour => Object.values(hour).every(v => v !== null && v !== undefined))
+  return air.daily.time.map((date, i) => ({
+    date, sunrise: air.daily.sunrise[i], sunset: air.daily.sunset[i],
+    hours: hours.filter(h => h.time.startsWith(date)),
+  }))
+}
+
+export async function loadForecast(beaches, fetchFn = fetch) {
+  const load = async (endpoint, params) => {
+    const url = new URL(endpoint)
+    url.search = new URLSearchParams({
+      latitude: beaches.map(b => b.lat).join(), longitude: beaches.map(b => b.lon).join(),
+      timezone: 'America/Sao_Paulo', forecast_days: '5', ...params,
+    })
+    const response = await fetchFn(url, { signal: AbortSignal.timeout(TIMEOUT_MS) })
+    if (!response.ok) throw new Error(`Forecast request failed (${response.status})`)
+    return response.json()
+  }
+  const [marine, wind] = await Promise.all([
+    load('https://marine-api.open-meteo.com/v1/marine', { hourly: Object.values(SEA).join() }),
+    load('https://api.open-meteo.com/v1/forecast', { hourly: Object.values(WIND).join(), daily: 'sunrise,sunset' }),
+  ])
+  return parseForecast(beaches, marine, wind)
+}
+
+const clock = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'America/Sao_Paulo', hourCycle: 'h23',
+  year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+})
+
+export function saoPauloNow(date = new Date()) {
+  const p = Object.fromEntries(clock.formatToParts(date).map(x => [x.type, x.value]))
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`
+}

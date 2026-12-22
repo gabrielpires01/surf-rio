@@ -1,0 +1,71 @@
+:root {
+  --deep: #0b3f4a;
+  --ink: #0d2f38;
+  --foam: #eef5f6;
+  --shallow: #cfe3e6;
+  --green: #17683f;
+  --yellow: #f4bd1a;
+  --red: #b92b1c;
+  --display: "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", sans-serif-condensed, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--foam); color: var(--ink); font: 1.0625rem/1.5 system-ui, sans-serif; }
+header, main, footer { max-width: 34rem; margin-inline: auto; padding-inline: 1.25rem; }
+header { display: grid; grid-template-columns: auto 1fr; gap: .25rem .75rem; align-items: center; padding-block: 1rem .75rem; }
+h1 { grid-column: 1 / -1; margin: 0; font: 600 1.0625rem/1.2 system-ui, sans-serif; color: var(--deep); }
+h2 { margin: 0 0 .5rem; font: 700 1.375rem/1.2 var(--display); }
+p { margin: 0 0 .75rem; }
+small { display: block; font-size: .875rem; }
+a { color: inherit; }
+
+select, input, button { font: inherit; color: inherit; min-height: 2.75rem; border: 2px solid var(--deep); border-radius: .375rem; background: #fff; padding: .375rem .75rem; }
+select { width: 100%; }
+button { cursor: pointer; font-weight: 600; }
+button:active { background: var(--shallow); }
+:focus-visible { outline: 3px solid #1b7fd0; outline-offset: 2px; }
+header select { font: 700 1.5rem/1.2 var(--display); }
+
+#tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: .25rem; }
+#tabs:empty { display: none; }
+.tab { min-width: 0; padding: .375rem .125rem .5rem; border: 0; border-bottom: .375rem solid var(--shallow); border-radius: 0; background: none; line-height: 1.25; }
+.tab span { display: block; }
+.tab-day { font-size: .9375rem; }
+.tab-word { font-size: .8125rem; font-weight: 400; }
+.tab[data-rating="go"] { border-color: var(--green); }
+.tab[data-rating="maybe"] { border-color: var(--yellow); }
+.tab[data-rating="no"] { border-color: var(--red); }
+.tab[aria-pressed="true"] { background: #fff; }
+.tab[aria-pressed="true"] .tab-day { text-decoration: underline; text-underline-offset: .2em; text-decoration-thickness: 2px; }
+
+/* The verdict is a lifeguard flag. Its lower edge is the wave from Rio's beachfront pavement. */
+.flag { margin: 0 -1.25rem 1.25rem; padding: 1.5rem 1.25rem 3rem; color: #fff; background: var(--deep);
+  --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 26' preserveAspectRatio='none'%3E%3Cpath d='M0 1H120V13C100 29 80 29 60 13S20-3 0 13Z'/%3E%3C/svg%3E");
+  -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - 23px) no-repeat, var(--wave) bottom left / 120px 26px repeat-x;
+  mask: linear-gradient(#000 0 0) top / 100% calc(100% - 23px) no-repeat, var(--wave) bottom left / 120px 26px repeat-x; }
+.flag[data-rating="go"] { background: var(--green); }
+.flag[data-rating="maybe"] { background: var(--yellow); color: var(--ink); }
+.flag[data-rating="no"] { background: var(--red); }
+.verdict { margin: 0; font: 800 clamp(3.5rem, 21vw, 6.5rem)/.95 var(--display); letter-spacing: -.02em; }
+.flag[data-rating="none"] .verdict { font-size: 2.5rem; }
+.window { margin: .5rem 0 0; font-size: 1.25rem; font-weight: 600; }
+
+main > section, #day > section:not(.flag), details { margin-bottom: 1.75rem; }
+dl { margin: 0; }
+dl div { display: grid; grid-template-columns: 4rem 1fr; gap: .75rem; padding-block: .5rem; }
+dt { font-weight: 700; }
+dd { margin: 0; }
+ul { margin: 0 0 .75rem; padding-left: 1.25rem; }
+.better button { width: 100%; text-align: left; }
+.danger { padding: .5rem .75rem; background: var(--red); color: #fff; font-weight: 700; }
+.care { font-weight: 700; }
+.message { padding-block: 2rem; }
+.message button { display: block; margin-top: .75rem; }
+
+#feedback, details { padding-top: 1.25rem; border-top: 2px solid var(--shallow); }
+#feedback-form { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+#feedback-form label, #feedback-form select { grid-column: 1 / -1; }
+#feedback-message, #settings-message { margin-top: .5rem; }
+summary { min-height: 2.75rem; font: 700 1.375rem/2.75rem var(--display); cursor: pointer; }
+form label { display: flex; justify-content: space-between; align-items: center; margin-bottom: .5rem; }
+form input { width: 5.5rem; }
+footer { padding-block: 1rem 2rem; font-size: .875rem; }

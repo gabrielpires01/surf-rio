@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b3f4a">
+  <title>Surf Rio</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="src/page.js"></script>
+</head>
+<body>
+  <header>
+    <h1>Surf Rio</h1>
+    <label for="beach">Beach</label>
+    <select id="beach"></select>
+  </header>
+  <main>
+    <nav id="tabs" aria-label="Day"></nav>
+    <div id="day" aria-live="polite"><p class="message">Loading the forecast</p></div>
+
+    <section id="feedback" hidden>
+      <h2>How was it?</h2>
+      <p id="feedback-intro"></p>
+      <div id="feedback-form">
+        <label for="hour">When you surfed</label>
+        <select id="hour"></select>
+        <button type="button" data-result="good">It was good</button>
+        <button type="button" data-result="bad">It was bad</button>
+      </div>
+      <p id="feedback-message" role="status"></p>
+    </section>
+
+    <details id="settings">
+      <summary>Your wave size</summary>
+      <form id="settings-form">
+        <label>Fun from <span><input name="funMin" type="number" step="0.1" min="0.1" max="5" inputmode="decimal" required> m</span></label>
+        <label>Fun up to <span><input name="funMax" type="number" step="0.1" min="0.1" max="5" inputmode="decimal" required> m</span></label>
+        <label>Too big above <span><input name="tooBig" type="number" step="0.1" min="0.1" max="5" inputmode="decimal" required> m</span></label>
+        <button type="submit">Save sizes</button>
+        <p id="settings-message" role="status"></p>
+      </form>
+    </details>
+  </main>
+  <footer>Forecast by <a href="https://open-meteo.com/">Open-Meteo</a>. It is a guide, not a safety service: obey the lifeguard flags.</footer>
+</body>
+</html>

@@ -1,0 +1,62 @@
+// Sea and sky facts: angles, wind type, estimated surf height, tide and moon.
+const clamp = (x, min, max) => Math.min(max, Math.max(min, x))
+
+export function angleBetween(a, b) {
+  const d = Math.abs(a - b) % 360
+  return d > 180 ? 360 - d : d
+}
+
+// windDir is where the wind comes from, so wind from behind the beach is offshore.
+export function windKind(windDir, facing) {
+  const angle = angleBetween(windDir, facing)
+  if (angle <= 60) return 'onshore'
+  return angle >= 120 ? 'offshore' : 'cross'
+}
+
+// Share of a wave that reaches the beach: all of it inside the swell window, fading to 20% at 40° outside.
+function exposure(dir, { swellFrom, swellTo }) {
+  const width = (swellTo - swellFrom + 360) % 360
+  if ((dir - swellFrom + 360) % 360 <= width) return 1
+  const outside = Math.min(angleBetween(dir, swellFrom), angleBetween(dir, swellTo))
+  return 1 - 0.8 * clamp(outside / 40, 0, 1)
+}
+
+// Swell size as it stands up near the shore: longer periods carry more energy, so they get taller.
+const standingSwell = hour => hour.swellM * clamp(hour.swellS / 9, 0.7, 1.3)
+
+// Rough size at the beach in metres.
+export function surfHeight(hour, beach) {
+  const swell = standingSwell(hour) * exposure(hour.swellDir, beach)
+  const chop = hour.windWaveM * exposure(hour.waveDir, beach)
+  return beach.gain * Math.hypot(swell, chop)
+}
+
+// Size without any shelter. Shelter is only a guess, so safety is judged on this too.
+export const openSeaHeight = hour => Math.hypot(standingSwell(hour), hour.windWaveM)
+
+export const mostlyChop = (hour, beach) =>
+  hour.windWaveM * exposure(hour.waveDir, beach) >= standingSwell(hour) * exposure(hour.swellDir, beach)
+
+export function tideAt(hours, time) {
+  const levels = hours.map(h => h.seaLevelM)
+  const i = hours.findIndex(h => h.time === time)
+  const min = Math.min(...levels), max = Math.max(...levels)
+  const share = max > min ? (levels[i] - min) / (max - min) : 0.5
+  const last = i === levels.length - 1
+  const change = last ? levels[i] - (levels[i - 1] ?? levels[i]) : levels[i + 1] - levels[i]
+  return {
+    level: share < 1 / 3 ? 'low' : share > 2 / 3 ? 'high' : 'mid',
+    trend: change >= 0 ? 'rising' : 'falling',
+  }
+}
+
+const LUNAR_MONTH_DAYS = 29.530588853
+const NEW_MOON = Date.UTC(2000, 0, 6, 18, 14)
+
+export function moonPhase(date) {
+  const months = (date.getTime() - NEW_MOON) / 86400000 / LUNAR_MONTH_DAYS
+  const age = months - Math.floor(months)
+  if (age < 1 / 16 || age >= 15 / 16) return 'new'
+  if (age < 7 / 16) return 'waxing'
+  return age < 9 / 16 ? 'full' : 'waning'
+}

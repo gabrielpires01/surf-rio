@@ -83,6 +83,27 @@ export const BEACHES = [
     sources: ['https://surfnerd.com/surf-forecast/itauna', 'https://www.surf-forecast.com/breaks/Itauna', `${OSM}way/46963508`],
     confidence: 'medium',
   },
+  {
+    id: 'buzios', name: 'Búzios (Geribá)', lat: -22.7797, lon: -41.9092,
+    facing: 167, swellFrom: 90, swellTo: 215, gain: 1, bestTide: 'any', beginnerDanger: 'low',
+    notes: 'A long drive from Rio. Friendly sand beach with surf schools, very crowded at weekends. Avoid the south end when the tide is falling: a rip current runs there. Go early, before the northeast wind picks up.',
+    sources: ['https://surfnerd.com/surf-forecast/geriba', 'https://www.surf-forecast.com/breaks/Geriba', 'https://en.wannasurf.com/spot/South_America/Brazil/Rio_de_Janeiro_Norte/geriba/', 'https://new-harper.pages.dev/regions/buzios/geriba/', `${OSM}way/162009070`],
+    confidence: 'medium',
+  },
+  {
+    id: 'cabo-frio', name: 'Cabo Frio (Praia do Forte)', lat: -22.8867, lon: -42.0178,
+    facing: 153, swellFrom: 80, swellTo: 200, gain: 1, bestTide: 'any', beginnerDanger: 'low',
+    notes: 'A long drive from Rio. Town beach for beginners and intermediates. Stay away from the rocks, which have sea urchins, and watch for rip currents after storms and for kite surfers on windy afternoons.',
+    sources: ['https://www.surf-forecast.com/breaks/Praiado-Forte', 'https://www.tripbase.com/destinations/cabo-frio-brazil/surf/', `${OSM}way/293327212`],
+    confidence: 'medium',
+  },
+  {
+    id: 'macae', name: 'Macaé (Cavaleiros)', lat: -22.4063, lon: -41.7994,
+    facing: 151, swellFrom: 90, swellTo: 200, gain: 1, bestTide: 'high', beginnerDanger: 'medium',
+    notes: 'A very long drive from Rio. Short, fast waves that often close all at once. Little surf information exists, so trust this one less.',
+    sources: ['https://en.wannasurf.com/spot/South_America/Brazil/Rio_de_Janeiro_Norte/cavaleiros/', 'https://macae.rj.gov.br/city/conteudo/titulo/our-beaches', `${OSM}relation/10593554`],
+    confidence: 'low',
+  },
 ]
 
 export const getBeach = id => BEACHES.find(b => b.id === id)

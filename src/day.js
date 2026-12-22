@@ -61,16 +61,18 @@ function distanceKm(a, b) {
   return Math.hypot(north, east)
 }
 
-// Same verdict: nearby beats a long drive, then no extra care needed, then the longer window.
+// Same verdict: nearby beats a long drive and a shorter long drive beats a longer one, then no extra care needed, then the longer window.
 export function betterBeach(beachId, results, beaches) {
   const chosen = ratingRank(results.get(beachId).rating)
   const home = beaches.find(b => b.id === beachId)
   const options = beaches
-    .map(beach => ({ beach, result: results.get(beach.id), far: distanceKm(home, beach) > FAR_KM }))
+    .map(beach => ({ beach, result: results.get(beach.id), km: distanceKm(home, beach) }))
+    .map(option => ({ ...option, far: option.km > FAR_KM }))
     .filter(({ beach, result }) => beach.beginnerDanger !== 'high'
       && ratingRank(result.rating) >= 1 && ratingRank(result.rating) > chosen)
     .sort((a, b) => ratingRank(b.result.rating) - ratingRank(a.result.rating)
       || a.far - b.far
+      || (a.far ? a.km - b.km : 0)
       || (a.beach.beginnerDanger === 'medium') - (b.beach.beginnerDanger === 'medium')
       || windowLength(b.result) - windowLength(a.result)
       || LEVELS.indexOf(b.beach.confidence) - LEVELS.indexOf(a.beach.confidence))

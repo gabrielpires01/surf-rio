@@ -1,9 +1,9 @@
 // Judges one hour at one beach for this surfer. Rules only ever lower the rating.
 import { DEFAULT_BOARDS, pickBoard } from './boards.js'
-import { mostlyChop, openSeaHeight, surfHeight, swellEnergy, windKind } from './sea.js'
+import { forecastHeight, mostlyChop, openSeaHeight, surfHeight, swellEnergy, windKind } from './sea.js'
 
 // Sizes in metres, wind from the land in km/h: [poor, very poor].
-// dangerMaxM / careMaxM: up to what size dangerous beaches get a "maybe" and careful ones a "go". null means no limit.
+// dangerMaxM / careMaxM: up to what forecast size, before the correction for what people see, dangerous beaches get a "maybe" and careful ones a "go". null means no limit.
 export const LEVELS = {
   beginner: { name: 'Beginner', sizes: { funMin: 0.5, funMax: 1.0, tooBig: 1.2 }, dangerMaxM: 0.6, careMaxM: 0.7, offshore: [20, 30], pushS: 9 },
   intermediate: { name: 'Intermediate', sizes: { funMin: 0.7, funMax: 1.5, tooBig: 1.8 }, dangerMaxM: 1.2, careMaxM: 1.2, offshore: [30, 40], pushS: 8 },
@@ -26,7 +26,7 @@ export const effectiveWind = hour => Math.max(hour.windKmh, 0.6 * hour.gustKmh)
 export function judgeHour(hour, beach, settings, tide) {
   const { level, funMin, funMax, tooBig, boards } = settings
   const { dangerMaxM, careMaxM, offshore, pushS } = LEVELS[level]
-  const surfM = surfHeight(hour, beach)
+  const surfM = surfHeight(hour, beach), forecastM = forecastHeight(hour, beach)
   const kind = windKind(hour.windDir, beach.facing)
   const wind = effectiveWind(hour)
   const [poor, veryPoor] = kind === 'offshore' ? offshore : WIND_LIMITS[kind]
@@ -54,12 +54,12 @@ export function judgeHour(hour, beach, settings, tide) {
   if (hour.swellS < 7 || chop) limit('maybe', 'weak')
   else if (surfM >= funMin && swellEnergy(hour) < MIN_ENERGY_KJ) limit('maybe', 'low-energy')
   if (tide.level === OPPOSITE_TIDE[beach.bestTide]) limit('maybe', 'tide')
-  if (beach.beginnerDanger === 'high' && dangerMaxM !== null) limit(surfM > dangerMaxM ? 'no' : 'maybe', 'danger')
-  if (beach.beginnerDanger === 'medium' && careMaxM !== null && surfM > careMaxM) limit('maybe', 'care')
+  if (beach.beginnerDanger === 'high' && dangerMaxM !== null) limit(forecastM > dangerMaxM ? 'no' : 'maybe', 'danger')
+  if (beach.beginnerDanger === 'medium' && careMaxM !== null && forecastM > careMaxM) limit('maybe', 'care')
 
   // Beginners get the board for strong waves only on a clean "go". safeBoard is used if the verdict is lowered later.
-  const push = surfM >= PUSH_MIN_M && hour.swellS >= pushS && !chop
-  const choose = ok => pickBoard(boards, level, surfM, push && ok, push)
+  const push = forecastM >= PUSH_MIN_M && hour.swellS >= pushS && !chop
+  const choose = ok => pickBoard(boards, level, forecastM, push && ok, push)
   const board = rating === 'no' ? null : choose(level !== 'beginner' || rating === 'go')
-  return { ...hour, rating, surfM, windKind: kind, tide, reasons, board, safeBoard: choose(level !== 'beginner') }
+  return { ...hour, rating, surfM, forecastM, windKind: kind, tide, reasons, board, safeBoard: choose(level !== 'beginner') }
 }

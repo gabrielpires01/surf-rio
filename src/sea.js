@@ -24,12 +24,18 @@ function exposure(dir, { swellFrom, swellTo }) {
 // Swell size as it stands up near the shore: longer periods carry more energy, so they get taller.
 const standingSwell = hour => hour.swellM * clamp(hour.swellS / 9, 0.7, 1.3)
 
-// Rough size at the beach in metres.
-export function surfHeight(hour, beach) {
+// Size from the forecast alone. It runs bigger than what people see, so safety limits and board choice use it.
+export function forecastHeight(hour, beach) {
   const swell = standingSwell(hour) * exposure(hour.swellDir, beach)
   const chop = hour.windWaveM * exposure(hour.waveDir, beach)
   return beach.gain * Math.hypot(swell, chop)
 }
+
+// Reporters on the sand saw about 0.65 of the forecast size (18 dated RicoSurf reports from 2022 to 2026, 12 beaches).
+const SEEN_SHARE = 0.65
+
+// Rough size at the beach in metres, as a surfer would see it.
+export const surfHeight = (hour, beach) => SEEN_SHARE * forecastHeight(hour, beach)
 
 // Size without any shelter. Shelter is only a guess, so safety is judged on this too.
 export const openSeaHeight = hour => Math.hypot(standingSwell(hour), hour.windWaveM)

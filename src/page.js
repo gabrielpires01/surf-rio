@@ -24,9 +24,12 @@ function savedBeach() {
   try { return getBeach(storage.getItem(BEACH_KEY))?.id ?? BEACHES[0].id } catch { return BEACHES[0].id }
 }
 
+// Sessions are stored and compared by forecast size, so ones saved before the size correction still match.
+const sessionConditions = ({ forecastM, windKind }) => ({ surfM: forecastM, windKind })
+
 function judgeBeach(beach, index, settings, now) {
   const result = judgeDay(state.forecast.get(beach.id)[index], beach, settings, now, index)
-  const history = result.best ? similarSessions(storage, beach.id, result.best) : { good: 0, bad: 0 }
+  const history = result.best ? similarSessions(storage, beach.id, sessionConditions(result.best)) : { good: 0, bad: 0 }
   return { result: applyFeedback(result, history), history }
 }
 
@@ -157,9 +160,9 @@ $('feedback-form').addEventListener('click', e => {
   const beach = getBeach(state.beachId), today = state.forecast.get(beach.id)[0]
   const hour = today.hours.find(h => h.time === $('hour').value)
   if (!hour) return
-  const { surfM, windKind } = judgeHour(hour, beach, loadSettings(storage), tideAt(today.hours, hour.time))
+  const conditions = sessionConditions(judgeHour(hour, beach, loadSettings(storage), tideAt(today.hours, hour.time)))
   try {
-    addFeedback(storage, { beachId: beach.id, time: hour.time, surfM, windKind, result })
+    addFeedback(storage, { beachId: beach.id, time: hour.time, ...conditions, result })
     render()
     $('feedback-message').textContent = `Saved: ${beach.name} at ${hour.time.slice(11, 16)} was ${result}.`
   } catch {

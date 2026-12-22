@@ -6,43 +6,56 @@ const SEA = {
 const WIND = { windKmh: 'wind_speed_10m', windDir: 'wind_direction_10m', gustKmh: 'wind_gusts_10m' }
 const TIMEOUT_MS = 15000
 
+// A second wave forecast, from the American weather service. It only tells us how sure to be, so the page works without it.
+const SECOND = { model: 'ncep_gfswave025', timeoutMs: 6000 }
+const { seaLevelM, ...SECOND_SEA } = SEA
+
 const pick = (fields, hourly, i) =>
   Object.fromEntries(Object.entries(fields).map(([name, source]) => [name, hourly[source][i]]))
 
-export function parseForecast(beaches, marine, wind) {
+export function parseForecast(beaches, marine, wind, second = null) {
   for (const source of [marine, wind]) {
     if (!Array.isArray(source) || source.length !== beaches.length) throw new Error('Forecast has the wrong number of locations')
   }
-  return new Map(beaches.map((beach, b) => [beach.id, parseDays(marine[b], wind[b])]))
+  return new Map(beaches.map((beach, b) => [beach.id, parseDays(marine[b], wind[b], second?.[b])]))
 }
 
-function parseDays(sea, air) {
+const complete = hour => Object.values(hour).every(v => v !== null && v !== undefined)
+
+function parseDays(sea, air, other) {
   const windIndex = new Map(air.hourly.time.map((time, i) => [time, i]))
   const hours = sea.hourly.time
     .map((time, i) => ({ time, ...pick(SEA, sea.hourly, i), ...pick(WIND, air.hourly, windIndex.get(time)) }))
-    .filter(hour => Object.values(hour).every(v => v !== null && v !== undefined))
+    .filter(complete)
+  const otherIndex = new Map(other?.hourly?.time?.map((time, i) => [time, i]))
+  const second = hours.filter(h => otherIndex.has(h.time))
+    .map(h => ({ ...h, ...pick(SECOND_SEA, other.hourly, otherIndex.get(h.time)) }))
+    .filter(complete)
   return air.daily.time.map((date, i) => ({
     date, sunrise: air.daily.sunrise[i], sunset: air.daily.sunset[i],
     hours: hours.filter(h => h.time.startsWith(date)),
+    second: second.filter(h => h.time.startsWith(date)),
   }))
 }
 
 export async function loadForecast(beaches, fetchFn = fetch) {
-  const load = async (endpoint, params) => {
+  const load = async (endpoint, params, timeoutMs = TIMEOUT_MS) => {
     const url = new URL(endpoint)
     url.search = new URLSearchParams({
       latitude: beaches.map(b => b.lat).join(), longitude: beaches.map(b => b.lon).join(),
       timezone: 'America/Sao_Paulo', forecast_days: '5', ...params,
     })
-    const response = await fetchFn(url, { signal: AbortSignal.timeout(TIMEOUT_MS) })
+    const response = await fetchFn(url, { signal: AbortSignal.timeout(timeoutMs) })
     if (!response.ok) throw new Error(`Forecast request failed (${response.status})`)
     return response.json()
   }
-  const [marine, wind] = await Promise.all([
-    load('https://marine-api.open-meteo.com/v1/marine', { hourly: Object.values(SEA).join() }),
+  const SEA_URL = 'https://marine-api.open-meteo.com/v1/marine'
+  const [marine, wind, second] = await Promise.all([
+    load(SEA_URL, { hourly: Object.values(SEA).join() }),
     load('https://api.open-meteo.com/v1/forecast', { hourly: Object.values(WIND).join(), daily: 'sunrise,sunset' }),
+    load(SEA_URL, { hourly: Object.values(SECOND_SEA).join(), models: SECOND.model }, SECOND.timeoutMs).catch(() => null),
   ])
-  return parseForecast(beaches, marine, wind)
+  return parseForecast(beaches, marine, wind, Array.isArray(second) && second.length === beaches.length ? second : null)
 }
 
 const clock = new Intl.DateTimeFormat('en-CA', {

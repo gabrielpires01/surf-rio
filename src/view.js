@@ -18,7 +18,7 @@ const REASONS = {
   tide: 'The tide is at the wrong end for this beach.',
   danger: 'This beach is dangerous at your level. It gets a maybe only when the waves are small.',
   short: 'The good spell lasts only about an hour.',
-  'big-sea': "There is a big swell out at sea. This beach may be sheltered from it, but don't count on that.",
+  'big-sea': "The swell out at sea is big, so the waves here may be bigger than this estimate.",
   'wind-out': 'Strong wind from the land can push you out to sea.',
   care: 'At this size, this beach is better for experienced surfers.',
   'too-big-other': 'At other hours that day the waves are too big for you.',
@@ -95,7 +95,7 @@ export function renderTabs(days, results, selected) {
 
 export function renderDay({ beach, day, result, better, history, level = 'beginner' }) {
   if (result.status !== 'ok') return renderNoVerdict(result.status) + renderCaution(beach, level) + renderBeach(beach)
-  const { rating, window, best, confidence } = result
+  const { rating, window, best, confidence, secondRating } = result
   return `
     <section class="flag" data-rating="${rating}">
       <p class="verdict">${VERDICT[rating]}</p>
@@ -117,8 +117,9 @@ export function renderDay({ beach, day, result, better, history, level = 'beginn
         ? `<ul>${best.reasons.map(code => `<li>${REASONS[code]}</li>`).join('')}</ul>`
         : '<p>The size suits you and the wind is friendly.</p>'}
       ${history.good + history.bad ? `<p>You surfed here in similar conditions before: ${history.good} good and ${history.bad} bad.</p>` : ''}
-      <p class="sure">How sure: ${confidence}. The forecast can't see sandbanks, so watch the sea for ten minutes before you paddle out.</p>
+      <p class="sure">How sure: ${confidence}.${secondRating && secondRating !== rating ? ` A second forecast says ${TAB_WORD[secondRating].toLowerCase()}.` : ''} The forecast can't see sandbanks, so watch the sea for ten minutes before you paddle out.</p>
     </section>
+    ${beach.reportUrl ? renderReport(beach) : ''}
     ${better ? renderBetter(better, level) : ''}
     ${renderBeach(beach)}`
 }
@@ -129,6 +130,12 @@ function renderNoVerdict(status) {
     : ['No forecast', 'The forecast has no data for this day. Try again later.']
   return `<section class="flag" data-rating="none"><p class="verdict">${title}</p><p class="window">${text}</p></section>`
 }
+
+const renderReport = beach => `
+    <section class="report">
+      <h2>Before you drive</h2>
+      <p><a href="${beach.reportUrl}" target="_blank" rel="noopener">RicoSurf's beach report</a> says what the waves look like, usually early each morning. It is in Portuguese. Check its date first.</p>
+    </section>`
 
 const renderBetter = ({ beach, result, far }, level) => `
     <section class="better">

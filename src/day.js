@@ -8,7 +8,16 @@ const hourOf = time => Number(time.slice(11, 13))
 const endOf = time => `${time.slice(0, 11)}${String(hourOf(time) + 1).padStart(2, '0')}:00`
 const windowLength = ({ window }) => hourOf(window.to) - hourOf(window.from)
 
+// The day's verdict from our forecast. A second forecast that says something else makes us less sure.
 export function judgeDay(day, beach, settings, now, dayIndex) {
+  const result = judgeForecast(day, beach, settings, now, dayIndex)
+  const second = judgeForecast({ ...day, hours: day.second ?? [] }, beach, settings, now, dayIndex)
+  const comparable = second.status === 'ok' && second.hours.length === result.hours.length
+  if (!comparable || second.rating === result.rating) return { ...result, secondRating: null }
+  return { ...result, secondRating: second.rating, confidence: LEVELS[Math.max(0, LEVELS.indexOf(result.confidence) - 1)] }
+}
+
+function judgeForecast(day, beach, settings, now, dayIndex) {
   const confidence = confidenceFor(dayIndex, beach)
   const nothing = status => ({ status, rating: null, window: null, best: null, hours: [], confidence })
   if (now >= `${day.sunset.slice(0, 13)}:00`) return nothing('over')

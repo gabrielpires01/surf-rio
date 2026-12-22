@@ -14,6 +14,7 @@
     <h1>Surf Rio</h1>
     <label for="beach">Beach</label>
     <select id="beach"></select>
+    <p id="surfer"><span id="surfer-text"></span> <button type="button" id="change-surfer">Change</button></p>
   </header>
   <main>
     <nav id="tabs" aria-label="Day"></nav>
@@ -32,12 +33,18 @@
     </section>
 
     <details id="settings">
-      <summary>Your wave size</summary>
+      <summary>You and your boards</summary>
       <form id="settings-form">
-        <label>Fun from <span><input name="funMin" type="number" step="0.1" min="0.1" max="5" inputmode="decimal" required> m</span></label>
-        <label>Fun up to <span><input name="funMax" type="number" step="0.1" min="0.1" max="5" inputmode="decimal" required> m</span></label>
-        <label>Too big above <span><input name="tooBig" type="number" step="0.1" min="0.1" max="5" inputmode="decimal" required> m</span></label>
-        <button type="submit">Save sizes</button>
+        <label>Experience <select name="level"></select></label>
+        <p id="level-note"></p>
+        <fieldset id="boards"><legend>Boards you have</legend></fieldset>
+        <fieldset>
+          <legend>Your wave size</legend>
+          <label>Fun from <span><input name="funMin" type="number" step="0.1" min="0.1" max="5" inputmode="decimal" required> m</span></label>
+          <label>Fun up to <span><input name="funMax" type="number" step="0.1" min="0.1" max="5" inputmode="decimal" required> m</span></label>
+          <label>Too big above <span><input name="tooBig" type="number" step="0.1" min="0.1" max="5" inputmode="decimal" required> m</span></label>
+        </fieldset>
+        <button type="submit">Save</button>
         <p id="settings-message" role="status"></p>
       </form>
     </details>

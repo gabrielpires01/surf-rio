@@ -1,11 +1,12 @@
 // Connects the forecast, the rules and the saved data to the page.
 import { BEACHES, getBeach } from './beaches.js'
 import { loadForecast, saoPauloNow } from './forecast.js'
-import { judgeHour } from './score.js'
+import { BOARD_TYPES, formatSize, sizeOptions } from './boards.js'
+import { LEVELS, judgeHour } from './score.js'
 import { tideAt } from './sea.js'
 import { judgeDay, betterBeach } from './day.js'
 import { loadSettings, saveSettings, addFeedback, similarSessions, applyFeedback } from './memory.js'
-import { pickDay, renderDay, renderTabs } from './view.js'
+import { describeSurfer, pickDay, renderDay, renderTabs } from './view.js'
 
 const BEACH_KEY = 'surf-rio.beach'
 const MAX_AGE_MS = 60 * 60 * 1000
@@ -41,9 +42,11 @@ function render() {
   const everyBeach = new Map(BEACHES.map(b => [b.id, judgeBeach(b, i, settings, now).result]))
   $('beach').value = beach.id
   $('tabs').innerHTML = renderTabs(days, results, i)
-  $('day').innerHTML = renderDay({ beach, day: days[i], ...judged[i], better: betterBeach(beach.id, everyBeach, BEACHES) })
+  $('day').innerHTML = renderDay({ beach, day: days[i], ...judged[i], level: settings.level, better: betterBeach(beach.id, everyBeach, BEACHES, settings.level) })
   renderFeedback(beach, days[0], settings, now)
 }
+
+const showSurfer = () => { $('surfer-text').textContent = describeSurfer(loadSettings(storage)) }
 
 function pastHours(day, now) {
   return day.hours.filter(h => h.time >= day.sunrise.slice(0, 13) && h.time <= day.sunset && h.time <= now)
@@ -89,15 +92,46 @@ function selectBeach(id) {
   render()
 }
 
+const LEVEL_NOTE = {
+  beginner: 'The most careful rules. Dangerous beaches never get a go.',
+  intermediate: 'Allows bigger waves. Dangerous beaches still get no more than a maybe.',
+  experienced: 'Only for surfers who can judge a beach alone. Dangerous beaches can get a go and be suggested.',
+}
+const form = $('settings-form'), field = name => form.elements[name]
+
+function fillSizes(sizes) {
+  for (const name of ['funMin', 'funMax', 'tooBig']) field(name).value = sizes[name]
+}
+
 function fillSettings() {
-  for (const [name, value] of Object.entries(loadSettings(storage))) {
-    if ($('settings-form').elements[name]) $('settings-form').elements[name].value = value
+  const settings = loadSettings(storage)
+  field('level').innerHTML = Object.entries(LEVELS).map(([id, l]) => `<option value="${id}">${l.name}</option>`).join('')
+  field('level').value = settings.level
+  $('level-note').textContent = LEVEL_NOTE[settings.level]
+  $('boards').querySelectorAll('.board').forEach(row => row.remove())
+  $('boards').insertAdjacentHTML('beforeend', Object.entries(BOARD_TYPES).map(([type, { name, inches }]) => {
+    const own = Object.hasOwn(settings.boards, type), size = own ? settings.boards[type] : inches
+    return `<div class="board"><label><input type="checkbox" name="has-${type}"${own ? ' checked' : ''}> ${name}</label>`
+      + `<select name="size-${type}" aria-label="${name} size"${own ? '' : ' disabled'}>`
+      + sizeOptions(type).map(n => `<option value="${n}"${n === size ? ' selected' : ''}>${formatSize(n)}</option>`).join('')
+      + '</select></div>'
+  }).join(''))
+  fillSizes(settings)
+}
+
+function readSettings() {
+  const owned = Object.keys(BOARD_TYPES).filter(type => field(`has-${type}`).checked)
+  return {
+    level: field('level').value,
+    ...Object.fromEntries(['funMin', 'funMax', 'tooBig'].map(name => [name, Number(field(name).value)])),
+    boards: Object.fromEntries(owned.map(type => [type, Number(field(`size-${type}`).value)])),
   }
 }
 
 $('beach').innerHTML = BEACHES.map(b => `<option value="${b.id}">${b.name}</option>`).join('')
 $('beach').value = state.beachId
 fillSettings()
+showSurfer()
 
 $('beach').addEventListener('change', e => selectBeach(e.target.value))
 $('tabs').addEventListener('click', e => {
@@ -132,20 +166,32 @@ $('feedback-form').addEventListener('click', e => {
     $('feedback-message').textContent = 'Your browser is blocking saved data, so this was not saved.'
   }
 })
-$('settings-form').addEventListener('submit', e => {
-  e.preventDefault()
-  const data = new FormData(e.target)
-  const settings = Object.fromEntries(['funMin', 'funMax', 'tooBig'].map(k => [k, Number(data.get(k))]))
-  const valid = settings.funMin > 0 && settings.funMin < settings.funMax && settings.funMax <= settings.tooBig
-  try {
-    saveSettings(storage, settings)
-    render()
-    $('settings-message').textContent = 'Saved sizes.'
-  } catch {
-    $('settings-message').textContent = valid
-      ? 'Your browser is blocking saved data, so this was not saved.'
-      : 'Each size must be bigger than the one before it.'
+form.addEventListener('change', e => {
+  $('settings-message').textContent = ''
+  if (e.target.name === 'level') {
+    fillSizes(LEVELS[e.target.value].sizes)
+    $('level-note').textContent = LEVEL_NOTE[e.target.value]
+  } else if (e.target.type === 'checkbox') {
+    field(e.target.name.replace('has-', 'size-')).disabled = !e.target.checked
   }
+})
+form.addEventListener('submit', e => {
+  e.preventDefault()
+  try {
+    saveSettings(storage, readSettings())
+    showSurfer()
+    render()
+    $('settings-message').textContent = 'Saved.'
+  } catch (error) {
+    $('settings-message').textContent = error instanceof RangeError
+      ? error.message
+      : 'Your browser is blocking saved data, so this was not saved.'
+  }
+})
+$('change-surfer').addEventListener('click', () => {
+  $('settings').open = true
+  $('settings').scrollIntoView()
+  field('level').focus({ preventScroll: true })
 })
 
 // Phones keep pages open for days, so never leave an old verdict on screen.

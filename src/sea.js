@@ -37,6 +37,10 @@ export const openSeaHeight = hour => Math.hypot(standingSwell(hour), hour.windWa
 export const mostlyChop = (hour, beach) =>
   hour.windWaveM * exposure(hour.waveDir, beach) >= standingSwell(hour) * exposure(hour.swellDir, beach)
 
+// Swell energy out at sea in kJ per metre of crest over one deep-water wavelength:
+// (1/8) x density x gravity x height² x wavelength, where wavelength = gravity x period² / 2π.
+export const swellEnergy = ({ swellM, swellS }) => (1025 * 9.81 / 8) * (9.81 / (2 * Math.PI)) * (swellM * swellS) ** 2 / 1000
+
 export function tideAt(hours, time) {
   const levels = hours.map(h => h.seaLevelM)
   const i = hours.findIndex(h => h.time === time)

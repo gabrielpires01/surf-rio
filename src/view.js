@@ -1,5 +1,7 @@
 // Turns results into HTML. No browser access here, so it can be tested alone.
-import { moonPhase } from './sea.js'
+import { BOARD_TYPES, formatSize } from './boards.js'
+import { LEVELS } from './score.js'
+import { moonPhase, swellEnergy } from './sea.js'
 
 const VERDICT = { go: 'GO', maybe: 'MAYBE', no: "DON'T GO" }
 const TAB_WORD = { go: 'Go', maybe: 'Maybe', no: "Don't go" }
@@ -8,12 +10,12 @@ const REASONS = {
   'too-big': 'The waves are bigger than your limit.',
   big: 'The waves are on the big side for you.',
   small: 'The waves are small, so expect short, slow rides.',
-  flat: 'The sea is almost flat.',
+  flat: 'The waves are too small for you.',
   'wind-bad': 'Strong wind ruins the waves.',
   'wind-poor': 'The wind makes the waves messy.',
   weak: 'The waves come close together and have little push.',
   tide: 'The tide is at the wrong end for this beach.',
-  danger: 'This beach is dangerous for beginners. It gets a maybe only on very small days.',
+  danger: 'This beach is dangerous at your level. It gets a maybe only when the waves are small.',
   short: 'The good spell lasts only about an hour.',
   'big-sea': "There is a big swell out at sea. This beach may be sheltered from it, but don't count on that.",
   'wind-out': 'Strong wind from the land can push you out to sea.',
@@ -28,9 +30,9 @@ const WIND = {
   cross: 'from the side',
 }
 const LIGHT_SEA_WIND = 'from the sea, but too light to matter much'
-const BOARD = {
-  softboard: 'Softboard',
-  "6'4\"": '6\'4", because the waves have enough push for it',
+const BOARD_NOTE = {
+  push: ', because the waves have enough push for it',
+  weak: '. It will be hard work, because the waves have little push',
 }
 const MOON = {
   new: 'New moon: bigger tide changes than usual.',
@@ -45,6 +47,14 @@ function windText({ windKind, reasons }) {
   if (reasons.includes('wind-out')) return 'from the land out to sea'
   return windKind === 'onshore' && !reasons.some(r => r.startsWith('wind-')) ? LIGHT_SEA_WIND : WIND[windKind]
 }
+// Bands from surf-forecast.com: around 100 kJ is just about surfable at many beaches, 200 to 1000 is increasingly punchy.
+const ENERGY = [[100, 'weak'], [200, 'just enough at many beaches'], [1000, 'punchy']]
+function energyText(hour) {
+  const kj = swellEnergy(hour)
+  const word = ENERGY.find(([limit]) => kj < limit)?.[1] ?? 'heavy'
+  const amount = kj < 10 ? 'under 10' : `about ${Math.round(kj / 10) * 10}`
+  return `Swell energy: ${amount} kJ, which is ${word}.`
+}
 const compass = degrees => POINTS[Math.round(degrees / 45) % 8]
 const clock = time => time.slice(11, 16)
 const sentence = text => text[0].toUpperCase() + text.slice(1)
@@ -54,6 +64,15 @@ export function dayName(date, index) {
   if (index === 0) return 'Today'
   const d = new Date(`${date}T12:00:00Z`)
   return `${d.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' })} ${d.getUTCDate()}`
+}
+
+const boardName = ({ type, inches }) => `${BOARD_TYPES[type].name} ${formatSize(inches)}`
+
+export function describeSurfer({ level, boards }) {
+  const names = Object.keys(BOARD_TYPES).filter(type => Object.hasOwn(boards, type))
+    .map(type => `a ${boardName({ type, inches: boards[type] }).toLowerCase()}`)
+  const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0]
+  return `${LEVELS[level].name} with ${list}`
 }
 
 export const firstUsefulDay = results => (results[0].status === 'over' && results.length > 1 ? 1 : 0)
@@ -73,22 +92,22 @@ export function renderTabs(days, results, selected) {
   }).join('')
 }
 
-export function renderDay({ beach, day, result, better, history }) {
-  if (result.status !== 'ok') return renderNoVerdict(result.status) + renderCaution(beach) + renderBeach(beach)
+export function renderDay({ beach, day, result, better, history, level = 'beginner' }) {
+  if (result.status !== 'ok') return renderNoVerdict(result.status) + renderCaution(beach, level) + renderBeach(beach)
   const { rating, window, best, confidence } = result
   return `
     <section class="flag" data-rating="${rating}">
       <p class="verdict">${VERDICT[rating]}</p>
       ${window ? `<p class="window">Best time: ${clock(window.from)} to ${clock(window.to)}</p>` : '<p class="window">No good time in the daylight left</p>'}
     </section>
-    ${renderCaution(beach)}
+    ${renderCaution(beach, level)}
     <section class="facts">
       <h2>Around ${clock(best.time)}</h2>
       <dl>
-        <div><dt>Waves</dt><dd>About ${best.surfM.toFixed(1)} m, ${bodyHeight(best.surfM)} (estimate). One every ${Math.round(best.swellS)} seconds, from the ${compass(best.swellDir)}.</dd></div>
+        <div><dt>Waves</dt><dd>About ${best.surfM.toFixed(1)} m, ${bodyHeight(best.surfM)} (estimate). One every ${Math.round(best.swellS)} seconds, from the ${compass(best.swellDir)}. ${energyText(best)}</dd></div>
         <div><dt>Wind</dt><dd>${Math.round(best.windKmh)} km/h, gusts to ${Math.round(best.gustKmh)}. It blows ${windText(best)}.</dd></div>
         <div><dt>Tide</dt><dd>${sentence(best.tide.level)} and ${best.tide.trend}. <small>${MOON[moonPhase(new Date(`${day.date}T15:00:00Z`))]}</small></dd></div>
-        ${best.board ? `<div><dt>Board</dt><dd>${BOARD[best.board]}</dd></div>` : ''}
+        ${best.board ? `<div><dt>Board</dt><dd>${boardName(best.board)}${BOARD_NOTE[best.board.note] ?? ''}</dd></div>` : ''}
       </dl>
     </section>
     <section class="why">
@@ -99,7 +118,7 @@ export function renderDay({ beach, day, result, better, history }) {
       ${history.good + history.bad ? `<p>You surfed here in similar conditions before: ${history.good} good and ${history.bad} bad.</p>` : ''}
       <p class="sure">How sure: ${confidence}. The forecast can't see sandbanks, so watch the sea for ten minutes before you paddle out.</p>
     </section>
-    ${better ? renderBetter(better) : ''}
+    ${better ? renderBetter(better, level) : ''}
     ${renderBeach(beach)}`
 }
 
@@ -110,18 +129,21 @@ function renderNoVerdict(status) {
   return `<section class="flag" data-rating="none"><p class="verdict">${title}</p><p class="window">${text}</p></section>`
 }
 
-const renderBetter = ({ beach, result, far }) => `
+const renderBetter = ({ beach, result, far }, level) => `
     <section class="better">
       <h2>Better that day</h2>
-      <button type="button" data-beach="${beach.id}">${beach.name}: ${TAB_WORD[result.rating].toLowerCase()}, ${clock(result.window.from)} to ${clock(result.window.to)}${far ? ', but a long drive' : ''}${beach.beginnerDanger === 'medium' ? ', take extra care' : ''}</button>
+      <button type="button" data-beach="${beach.id}">${beach.name}: ${TAB_WORD[result.rating].toLowerCase()}, ${clock(result.window.from)} to ${clock(result.window.to)}${far ? ', but a long drive' : ''}${level === 'beginner' && beach.beginnerDanger === 'medium' ? ', take extra care' : ''}</button>
     </section>`
 
 const CAUTION = {
-  high: '<p class="danger">Dangerous for beginners</p>',
-  medium: '<p class="care">Take extra care here as a beginner</p>',
-  low: '',
+  beginner: {
+    high: '<p class="danger">Dangerous for beginners</p>',
+    medium: '<p class="care">Take extra care here as a beginner</p>',
+  },
+  intermediate: { high: '<p class="care">A beach for experienced surfers. Take extra care</p>' },
+  experienced: {},
 }
-const renderCaution = beach => CAUTION[beach.beginnerDanger]
+const renderCaution = (beach, level) => CAUTION[level][beach.beginnerDanger] ?? ''
 
 const renderBeach = beach => `
     <section class="beach">

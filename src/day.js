@@ -28,7 +28,7 @@ export function judgeDay(day, beach, settings, now, dayIndex) {
   const window = { from: run[0].time, to: endOf(run.at(-1).time) }
   const best = noteBigHours(run[Math.floor((run.length - 1) / 2)], hours)
   if (rating === 'go' && run.length === 1) {
-    const short = { ...best, rating: 'maybe', board: 'softboard', reasons: ['short', ...best.reasons] }
+    const short = { ...best, rating: 'maybe', board: best.safeBoard, reasons: ['short', ...best.reasons] }
     return { status: 'ok', rating: 'maybe', window, best: short, hours, confidence }
   }
   return { status: 'ok', rating, window, best, hours, confidence }
@@ -62,18 +62,19 @@ function distanceKm(a, b) {
 }
 
 // Same verdict: nearby beats a long drive and a shorter long drive beats a longer one, then no extra care needed, then the longer window.
-export function betterBeach(beachId, results, beaches) {
+export function betterBeach(beachId, results, beaches, level = 'beginner') {
+  const needsCare = beach => level === 'beginner' && beach.beginnerDanger === 'medium'
   const chosen = ratingRank(results.get(beachId).rating)
   const home = beaches.find(b => b.id === beachId)
   const options = beaches
     .map(beach => ({ beach, result: results.get(beach.id), km: distanceKm(home, beach) }))
     .map(option => ({ ...option, far: option.km > FAR_KM }))
-    .filter(({ beach, result }) => beach.beginnerDanger !== 'high'
+    .filter(({ beach, result }) => (level === 'experienced' || beach.beginnerDanger !== 'high')
       && ratingRank(result.rating) >= 1 && ratingRank(result.rating) > chosen)
     .sort((a, b) => ratingRank(b.result.rating) - ratingRank(a.result.rating)
       || a.far - b.far
       || (a.far ? a.km - b.km : 0)
-      || (a.beach.beginnerDanger === 'medium') - (b.beach.beginnerDanger === 'medium')
+      || needsCare(a.beach) - needsCare(b.beach)
       || windowLength(b.result) - windowLength(a.result)
       || LEVELS.indexOf(b.beach.confidence) - LEVELS.indexOf(a.beach.confidence))
   return options[0] ?? null
